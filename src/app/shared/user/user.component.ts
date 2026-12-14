@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '@core/services/auth-service/auth.service';
 
@@ -13,6 +13,17 @@ export class UserComponent {
   authService = inject(AuthService);
   private host = inject(ElementRef);
   isOpen = signal(false);
+  userInitials = computed(() => {
+    const name = this.authService.currentUser()?.name?.trim();
+    if (!name) return 'U';
+
+    const nameParts = name.split(/\s+/);
+    const firstInitial = nameParts[0]?.[0] ?? '';
+    const lastInitial =
+      nameParts.length > 1 ? (nameParts[nameParts.length - 1]?.[0] ?? '') : '';
+
+    return `${firstInitial}${lastInitial}`.toUpperCase();
+  });
 
   toggle(): void {
     this.isOpen.update((open) => !open);
