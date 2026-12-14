@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '@core/services/auth-service/auth.service';
 
+import { apiError } from '@core/utils/api-error';
+
 @Component({
   selector: 'app-register',
   standalone: true,
@@ -61,7 +63,7 @@ export class RegisterComponent {
         error: (err) => {
           this.loading.set(false);
           this.error.set(
-            err.error?.message || 'Registration failed. Please try again.',
+            apiError(err, 'Registration failed. Please try again.'),
           );
         },
       });

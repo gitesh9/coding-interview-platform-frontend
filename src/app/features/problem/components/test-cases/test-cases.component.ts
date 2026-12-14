@@ -6,6 +6,8 @@ import {
   HostListener,
   OnInit,
   OnDestroy,
+  OnChanges,
+  SimpleChanges,
   inject,
   HostBinding,
   Renderer2,
@@ -20,7 +22,7 @@ import { TestCase, SubmissionResult } from '@core/models/problem.model';
   templateUrl: './test-cases.component.html',
   styleUrl: './test-cases.component.css',
 })
-export class TestCasesComponent implements OnInit, OnDestroy {
+export class TestCasesComponent implements OnInit, OnChanges, OnDestroy {
   @Input({ required: true }) testCases!: TestCase[];
   @Input() submissionResult: SubmissionResult | null = null;
 
@@ -47,6 +49,12 @@ export class TestCasesComponent implements OnInit, OnDestroy {
   ngOnInit() {
     // Start in normal state - user can manually collapse if needed
     this.isCollapsed.set(false);
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['submissionResult']?.currentValue) {
+      this.activeTab.set('result');
+    }
   }
 
   ngOnDestroy() {

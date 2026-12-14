@@ -68,7 +68,7 @@ export class NavbarComponent implements OnInit {
     if (this.interviewService.isInterviewMode()) {
       this.interviewService.endInterview();
     } else {
-      this.interviewService.startInterview('');
+      this.interviewService.startInterview();
     }
   }
 }

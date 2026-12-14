@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { SessionService } from '@core/services/session-service/session.service';
 
+import { apiError } from '@core/utils/api-error';
+
 @Component({
   selector: 'app-join',
   standalone: true,
@@ -39,7 +41,7 @@ export class JoinComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err.error?.message || 'Invalid or expired join code.');
+        this.error.set(apiError(err, 'Invalid or expired join code.'));
       },
     });
   }

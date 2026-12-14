@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '@core/services/auth-service/auth.service';
 
+import { apiError } from '@core/utils/api-error';
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -42,7 +44,7 @@ export class LoginComponent {
         },
         error: (err) => {
           this.loading.set(false);
-          this.error.set(err.error?.message || 'Invalid email or password.');
+          this.error.set(apiError(err, 'Invalid email or password.'));
         },
       });
   }

@@ -6,7 +6,6 @@ import { AngularSplitModule } from 'angular-split';
 import { ProblemService } from '@core/services/problem-service/problem.service';
 import { CodeExecutionService } from '@core/services/code-execution/code-execution.service';
 import { CollaborationService } from '@core/services/collaboration-service/collaboration.service';
-import { SessionService } from '@core/services/session-service/session.service';
 import { AuthService } from '@core/services/auth-service/auth.service';
 import { Problem, SubmissionResult } from '@core/models/problem.model';
 import { ProblemDescriptionComponent } from './components/problem-description/problem-description.component';
@@ -14,6 +13,8 @@ import { CodeEditorComponent } from './components/code-editor/code-editor.compon
 import { TestCasesComponent } from './components/test-cases/test-cases.component';
 import { InterviewPanelComponent } from './components/interview-panel/interview-panel.component';
 import { InterviewService } from '@core/services/interview-service/interview.service';
+
+import { apiError } from '@core/utils/api-error';
 
 @Component({
   selector: 'app-problem-page',
@@ -35,7 +36,6 @@ export class ProblemPageComponent implements OnInit, OnDestroy {
   private problemService = inject(ProblemService);
   private executionService = inject(CodeExecutionService);
   private collaborationService = inject(CollaborationService);
-  private sessionService = inject(SessionService);
   private authService = inject(AuthService);
   interviewService = inject(InterviewService);
   private subscriptions: Subscription[] = [];
@@ -65,10 +65,7 @@ export class ProblemPageComponent implements OnInit, OnDestroy {
       const userId = this.authService.currentUser()?.id;
       if (userId) {
         this.isLiveSession = true;
-        this.collaborationService.connect(sessionId, userId);
-        this.sessionService.activeSession.set(
-          this.sessionService.activeSession() ?? null,
-        );
+        this.collaborationService.connect(sessionId);
       }
     }
 
@@ -83,6 +80,7 @@ export class ProblemPageComponent implements OnInit, OnDestroy {
         this.problemService.getProblemById(id).subscribe({
           next: (problem) => {
             this.problem.set(problem);
+            this.interviewService.problemContext.set(problem.description);
             this.loading.set(false);
           },
           error: () => {
@@ -99,6 +97,7 @@ export class ProblemPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subscriptions.forEach((s) => s.unsubscribe());
     this.codeUpdateSubject.complete();
+    this.interviewService.problemContext.set('');
     if (this.isLiveSession) {
       this.collaborationService.disconnect();
     }
@@ -126,22 +125,28 @@ export class ProblemPageComponent implements OnInit, OnDestroy {
       .runCode(problem.id, this.currentCode, this.currentLanguage)
       .subscribe({
         next: (result) => this.submissionResult.set(result),
-        error: (err) =>
-          this.error.set('Run failed: ' + (err?.error?.error || err.message)),
+        error: (err) => this.showFailure(apiError(err, 'Run failed. Please try again.')),
       });
   }
 
   onSubmit(): void {
     const problem = this.problem();
     if (!problem) return;
+    if (!this.authService.isAuthenticated()) {
+      this.showFailure('Please sign in to submit your solution.');
+      return;
+    }
     this.executionService
       .submitCode(problem.id, this.currentCode, this.currentLanguage)
       .subscribe({
         next: (result) => this.submissionResult.set(result),
         error: (err) =>
-          this.error.set(
-            'Submission failed: ' + (err?.error?.error || err.message),
-          ),
+          this.showFailure(apiError(err, 'Submission failed. Please try again.')),
       });
+  }
+
+  /** Request failures belong in the result panel; they must not replace the page. */
+  private showFailure(message: string): void {
+    this.submissionResult.set({ status: 'Runtime Error', error: message });
   }
 }

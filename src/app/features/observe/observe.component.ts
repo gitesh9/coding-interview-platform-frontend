@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { EditorComponent } from 'ngx-monaco-editor-v2';
 import { SessionService } from '@core/services/session-service/session.service';
 import { CollaborationService } from '@core/services/collaboration-service/collaboration.service';
-import { AuthService } from '@core/services/auth-service/auth.service';
 import { InterviewSession } from '@core/models/auth.model';
 import { NotesPanelComponent } from './components/notes-panel/notes-panel.component';
 
@@ -26,7 +25,6 @@ export class ObserveComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private sessionService = inject(SessionService);
   private collaborationService = inject(CollaborationService);
-  private authService = inject(AuthService);
 
   session = signal<InterviewSession | null>(null);
   candidateCode = signal('// Waiting for candidate to start coding...');
@@ -61,10 +59,7 @@ export class ObserveComponent implements OnInit, OnDestroy {
   }
 
   private connectToSession(sessionId: string): void {
-    const userId = this.authService.currentUser()?.id;
-    if (!userId) return;
-
-    this.collaborationService.connect(sessionId, userId);
+    this.collaborationService.connect(sessionId);
     this.connected.set(true);
 
     this.collaborationService.onCodeUpdate$.subscribe((update) => {

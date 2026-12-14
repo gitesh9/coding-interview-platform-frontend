@@ -19,6 +19,9 @@ interface LanguageOption {
   monacoLanguage: string;
 }
 
+import { apiError } from '@core/utils/api-error';
+import { AuthService } from '@core/services/auth-service/auth.service';
+
 @Component({
   selector: 'app-code-editor',
   standalone: true,
@@ -28,6 +31,7 @@ interface LanguageOption {
 })
 export class CodeEditorComponent implements OnInit {
   private aiService = inject(AiService);
+  private authService = inject(AuthService);
   interviewService = inject(InterviewService);
 
   @Input({ required: true }) starterCode!: Record<string, string>;
@@ -57,6 +61,8 @@ export class CodeEditorComponent implements OnInit {
   ngOnInit(): void {
     this.code = this.starterCode[this.selectedLanguage()] || '';
     this.updateEditorOptions();
+    // The editor does not report its initial value, so Run would send nothing.
+    this.codeChange.emit(this.code);
   }
 
   get currentLanguageLabel(): string {
@@ -123,15 +129,25 @@ export class CodeEditorComponent implements OnInit {
 
   getHint(): void {
     if (this.hintLoading()) return;
+    if (!this.authService.isAuthenticated()) {
+      this.showHintText('Please sign in to get hints.');
+      return;
+    }
     this.hintLoading.set(true);
     this.showHint.set(false);
     this.aiService
       .getHint(this.code, this.problemDescription, this.selectedLanguage())
-      .subscribe((hint) => {
-        this.hintText.set(hint);
-        this.showHint.set(true);
-        this.hintLoading.set(false);
+      .subscribe({
+        next: (hint) => this.showHintText(hint),
+        error: (err) =>
+          this.showHintText(apiError(err, 'Could not get a hint. Please try again.')),
       });
+  }
+
+  private showHintText(text: string): void {
+    this.hintText.set(text);
+    this.showHint.set(true);
+    this.hintLoading.set(false);
   }
 
   dismissHint(): void {
